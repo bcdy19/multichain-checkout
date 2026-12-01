@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contracts:
+    name: Contracts (Foundry)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - run: forge install foundry-rs/forge-std@v1.9.7 --no-git
+      - run: forge fmt --check
+      - run: forge test -vv
+
+  app:
+    name: Server and web
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: checkout
+          POSTGRES_USER: checkout
+          POSTGRES_PASSWORD: checkout
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U checkout -d checkout"
+          --health-interval 2s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://checkout:checkout@127.0.0.1:54329/checkout
+      LOCAL_RPC_URL: http://127.0.0.1:8545
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - run: npm ci
+      - name: Start Anvil
+        run: |
+          anvil --chain-id 31337 > anvil.log 2>&1 &
+          for i in $(seq 1 30); do cast block-number --rpc-url "$LOCAL_RPC_URL" && break; sleep 1; done
+      - run: npm run typecheck
+      - run: npm test
+      - name: Integration tests (Postgres + Anvil, including reorgs)
+        run: npm run test:integration
+      - run: npm run build
