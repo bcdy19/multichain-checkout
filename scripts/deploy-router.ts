@@ -1,7 +1,7 @@
 /**
  * Deploys the PaymentRouter to a public EVM testnet:
  *   read -r -s EVM_DEPLOYER_PRIVATE_KEY && export EVM_DEPLOYER_PRIVATE_KEY
- *   npm run deploy:router -- polygon
+ *   npm run deploy:router -- polygon      (or ethereum, avalanche, base)
  *   unset EVM_DEPLOYER_PRIVATE_KEY
  */
 import { Contract, JsonRpcProvider, Wallet, isHexString } from 'ethers';
@@ -12,7 +12,7 @@ import { updateEnvFile } from './lib/env-file.js';
 const [id, ...extra] = process.argv.slice(2);
 const network = readEvmNetworks(process.env).find((candidate) => candidate.id === id && candidate.id !== 'local');
 if (!network || extra.length) {
-  console.error('Usage: npm run deploy:router -- <polygon|ethereum|avalanche>   (use npm run local:setup for Anvil)');
+  console.error('Usage: npm run deploy:router -- <polygon|ethereum|avalanche|base>   (use npm run local:setup for Anvil)');
   process.exit(1);
 }
 if (!network.recipient) throw new Error('Set EVM_MERCHANT_ADDRESS to the address that should receive test USDC.');

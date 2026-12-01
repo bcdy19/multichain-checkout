@@ -87,3 +87,22 @@ describe('EVM network configuration', () => {
     expect(byId.polygon).toBe('0x70997970C51812dc3A010C7d01b50e0d17dc79C8');
   });
 });
+
+describe('finality settings', () => {
+  it('reads finalized, safe and depth rules per network', async () => {
+    const { readEvmNetworks } = await import('../../src/config.js');
+    const networks = readEvmNetworks({ BASE_FINALITY: 'safe', POLYGON_FINALITY: '12', ETHEREUM_FINALITY: 'tag' });
+    const byId = Object.fromEntries(networks.map((network) => [network.id, network.finality]));
+    expect(byId.base).toEqual({ mode: 'tag', tag: 'safe' });
+    expect(byId.polygon).toEqual({ mode: 'depth', blocks: 12 });
+    expect(byId.ethereum).toEqual({ mode: 'tag', tag: 'finalized' });
+    expect(byId.avalanche).toEqual({ mode: 'tag', tag: 'finalized' });
+    expect(() => readEvmNetworks({ BASE_FINALITY: 'latest' })).toThrow('BASE_FINALITY');
+  });
+
+  it('defines Base Sepolia with Circle USDC', async () => {
+    const { readEvmNetworks } = await import('../../src/config.js');
+    const base = readEvmNetworks({}).find((network) => network.id === 'base');
+    expect(base).toMatchObject({ chainId: 84532, token: '0x036CbD53842c5426634e7929541eC2318f3dCF7e', enabled: false });
+  });
+});

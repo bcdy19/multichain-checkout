@@ -61,7 +61,7 @@ stateDiagram-v2
 
 `src/chains/evm/indexer.ts`
 
-1. `latest`와 finality 기준(`finalized` 태그 또는 고정 깊이)을 읽습니다.
+1. `latest`와 finality 기준(`finalized` 태그, L2의 `safe` 태그, 또는 고정 깊이)을 읽습니다. L2 기준은 [ADR 0006](decisions/0006-l2-finality-base.md).
 2. **reorg 확인**: 커서에 저장한 블록 해시와 체인의 같은 높이 해시를 비교합니다. 다르면 `chain_blocks`에 저장해 둔 최근 블록 해시를 거꾸로 따라가며 **공통 조상**을 찾고, 그 위의 결제를 모두 `orphaned`로 돌린 뒤 커서를 조상으로 되돌립니다.
 3. **다음 구간 스캔**: `eth_getLogs`로 라우터의 `PaymentReceived` 이벤트를 읽고, 같은 구간의 블록 헤더를 배치로 받아 
    - 첫 블록의 `parentHash`가 커서 해시와 이어지는지,

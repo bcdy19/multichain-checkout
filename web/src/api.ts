@@ -15,7 +15,7 @@ export interface Network {
   token: string | null;
   recipient: string | null;
   routerAddress?: string | null;
-  finality?: { mode: 'tag' } | { mode: 'depth'; blocks: number };
+  finality?: { mode: 'tag'; tag: 'finalized' | 'safe' } | { mode: 'depth'; blocks: number };
 }
 
 export interface Config {

@@ -54,22 +54,34 @@ Payments recorded for this order: 1  (one transaction, counted once)
 | 체인 | 지갑 | 결제 방식 | 결과 |
 | --- | --- | --- | --- |
 | Solana Devnet | Phantom (브라우저 확장) | Solana Pay 트랜잭션 요청. 서버가 reference를 넣은 전송 트랜잭션을 만들고 지갑은 서명만 함 | 감지, 확정, `order.paid` 수신 ([Explorer](https://explorer.solana.com/tx/38jreUxdA5NEDLXtGb1f9KUrxD1HGvVKeXdjRUg4waW4CpLY4dC9KzaVc5HN9de2p5Svfc1ZKiHdAMEKZ9njLMLk?cluster=devnet)) |
+| Ethereum Sepolia | MetaMask | permit 서명 1번 + `payWithPermit` 트랜잭션 1번 (approve 없음) | 블록 12248713에서 감지, 약 14분 뒤 `finalized` 태그로 확정, webhook 2건 수신 ([Etherscan](https://sepolia.etherscan.io/tx/0xcd353e93f00b16339225719dc34f053711e789a71613b4e65744e17a3a9e0fc2)) |
+| Base Sepolia (L2) | MetaMask | permit 서명 1번 + `payWithPermit` 트랜잭션 1번 (approve 없음) | 블록 65946701에서 감지, 27분 뒤 `finalized` 태그로 확정, webhook 2건 수신 ([Basescan](https://sepolia.basescan.org/tx/0xb665879764fc3f8e1fcdccebb6e977f5c92b029ad314146cc4dc4ffc2fe4d418)) |
 | 로컬 Anvil | MetaMask | permit 서명 1번 + `payWithPermit` 트랜잭션 1번 (approve 없음) | 블록 91에서 감지, 3블록 뒤 확정, webhook 2건 수신 |
 
-Solana Devnet에서 1 USDC를 결제한 주문입니다. 트랜잭션은 위 Explorer 링크에서 볼 수 있습니다.
+퍼블릭 테스트넷 결제는 위 Explorer, Basescan, Etherscan 링크에서 누구나 확인할 수 있습니다.
+
+Solana Devnet에서 1 USDC를 결제한 주문입니다.
 
 ![Solana Devnet에서 Phantom으로 결제한 주문 상세: 블록 527894941에서 감지·확정](docs/images/devnet-payment.jpg)
 
-로컬 Anvil에서 MetaMask로 5 USDC를 결제한 주문입니다. EVM은 감지와 확정이 따로 기록됩니다.
+Ethereum Sepolia에서 MetaMask로 2 USDC를 결제한 주문입니다. 결제는 몇 초 만에 감지됐고, 블록이 노드의 `finalized` 기준선 아래로 내려간 약 14분 뒤에 확정됐습니다. 그동안 주문은 "확인 중" 상태로 남아 있습니다.
 
-![로컬 Anvil에서 MetaMask로 결제한 주문 상세: 블록 91에서 감지 후 확정](docs/images/anvil-metamask-payment.jpg)
+![Ethereum Sepolia에서 MetaMask로 결제한 주문 상세: 블록 12248713에서 감지, 약 14분 뒤 확정](docs/images/sepolia-payment.jpg)
 
-이때 가맹점 서버가 받은 이벤트:
+이때 가맹점 서버가 받은 이벤트입니다. 감지와 확정 사이에 14분 간격이 있습니다.
 
 ```text
-✓ order.payment_detected   order d27b72b1-…  5 USDC
-✓ order.paid               order d27b72b1-…  5 USDC
+16:09:03  ✓ order.payment_detected   order c75dbc9f-…  2 USDC
+16:23:11  ✓ order.paid               order c75dbc9f-…  2 USDC
 ```
+
+Base Sepolia에서 3 USDC를 결제한 주문입니다. L2의 `finalized`는 batch가 L1에 올라가고 그 L1 블록이 확정될 때까지 기다려야 해서, L1인 Sepolia(14분)보다 긴 27분이 걸렸습니다. 확정 기준을 고른 이유는 [ADR 0006](docs/decisions/0006-l2-finality-base.md)에 있습니다.
+
+![Base Sepolia에서 MetaMask로 결제한 주문 상세: 블록 65946701에서 감지, 27분 뒤 확정](docs/images/base-payment.jpg)
+
+로컬 Anvil에서는 같은 흐름을 블록 3개 깊이로 확정합니다.
+
+![로컬 Anvil에서 MetaMask로 결제한 주문 상세: 블록 91에서 감지 후 확정](docs/images/anvil-metamask-payment.jpg)
 
 ### 실제 지갑을 붙이면서 고친 것
 
@@ -83,13 +95,14 @@ Solana Devnet에서 1 USDC를 결제한 주문입니다. 트랜잭션은 위 Exp
 | `The requested account and/or method has not been authorized` (4100) | MetaMask는 사이트 권한을 체인마다 따로 줌. 새로 추가한 체인에는 권한이 없음 | 체인 전환 뒤 권한을 다시 확인하고, 4100이면 권한 요청 후 한 번 재시도 |
 | Solana에서 `order.payment_detected` 없이 `order.paid`만 옴 | 워처가 결제를 처음 발견했을 때 이미 finalized 상태 | 정상 동작. 감지와 확정이 같은 주기에 처리됨 (EVM은 단계가 나뉘어 이벤트 2건) |
 
-퍼블릭 EVM 테스트넷(Amoy, Sepolia, Fuji)에서는 아직 실결제를 하지 못했습니다. 가스비용 네이티브 토큰 faucet이 대부분 메인넷 잔액을 요구해서 라우터를 배포하지 못했습니다. `finalized` 태그, `eth_getLogs` 범위 제한, Circle USDC의 permit 도메인은 각 체인 RPC에서 확인해 두었고, 배포는 `npm run deploy:router -- polygon` 한 번이면 됩니다.
+Polygon Amoy와 Avalanche Fuji는 Sepolia·Base와 같은 코드로 동작하지만 아직 실결제는 하지 않았습니다. 가스비용 네이티브 토큰 faucet이 대부분 메인넷 잔액을 요구해서입니다. 두 체인의 `finalized` 태그, `eth_getLogs` 범위 제한, Circle USDC의 permit 도메인은 RPC로 확인해 두었고, 배포는 `npm run deploy:router -- polygon` 한 번이면 됩니다.
 
 ## 주요 문제와 해결
 
 | 문제 | 해결 | 코드 | 검증 |
 | --- | --- | --- | --- |
 | 블록에 포함된 결제가 reorg로 사라짐 | 결제를 `observed → finalized` 두 단계로 관리. `order.paid`는 finality 이후에만 | [settlement.ts](src/domain/settlement.ts) | [ADR 0001](docs/decisions/0001-finality-before-fulfilment.md) |
+| L2의 `finalized`는 L1보다 늦음 (batch 게시 + L1 확정) | 체인별 확정 기준 설정. 기본 `finalized`, Base는 `safe`(batch가 L1에 올라간 시점) 선택 가능 | [config.ts](src/config.ts) | [ADR 0006](docs/decisions/0006-l2-finality-base.md) |
 | 인덱서가 꺼진 사이 reorg가 일어나면 알림(`removed` 로그)을 못 받음 | 미확정 구간 블록 해시를 저장하고 매 틱 비교 → 공통 조상까지 되돌림 | [indexer.ts](src/chains/evm/indexer.ts) | `detects a reorg that happened while the indexer was not running` |
 | 재포함된 트랜잭션이 두 번 합산됨 | 결제 식별자 = `(network, tx_hash, tx 내 순번)`. 블록이 바뀌어도 같은 행 | [payments.ts](src/domain/payments.ts) | `reverts a payment whose block is replaced, then counts it once…` |
 | 저장 실패에도 수집 커서가 앞서감 | 결제 저장, 블록 해시, 확정, 정산, 커서 이동을 한 DB 트랜잭션으로 처리 | [indexer.ts](src/chains/evm/indexer.ts) | `catches up… re-reading a range never double counts` |
@@ -119,7 +132,7 @@ flowchart LR
 | 체인 | ethers v6 (EVM), Solana JSON-RPC 직접 파싱, Solidity 0.8.28 |
 | 웹 | React 19, React Router, TanStack Query, Vite |
 | 테스트 | Vitest(단위·통합), Foundry(컨트랙트·퍼징), Anvil, Docker Compose |
-| 지원 체인 | Solana Devnet, Polygon Amoy, Ethereum Sepolia, Avalanche Fuji, 로컬 Anvil |
+| 지원 체인 | Solana Devnet, Ethereum Sepolia, Base Sepolia, Polygon Amoy, Avalanche Fuji, 로컬 Anvil |
 
 ![가맹점 콘솔 개요](docs/images/overview.jpg)
 
@@ -177,11 +190,13 @@ npm run typecheck
 
 ```bash
 read -r -s EVM_DEPLOYER_PRIVATE_KEY && export EVM_DEPLOYER_PRIVATE_KEY
-npm run deploy:router -- polygon      # ethereum, avalanche도 같은 방식
+npm run deploy:router -- polygon      # ethereum, avalanche, base도 같은 방식
 unset EVM_DEPLOYER_PRIVATE_KEY
 ```
 
 배포 결과는 `.env`에 저장되고, 서버를 다시 시작하면 그 체인의 인덱싱이 시작됩니다. 고객은 결제 페이지에서 permit 서명 한 번과 트랜잭션 한 번으로 결제합니다.
+
+Base Sepolia는 L2라서 `finalized`까지 20~30분이 걸립니다. 몇 분 안에 확정하려면 `BASE_FINALITY=safe`로 바꿉니다. 이유와 위험은 [ADR 0006](docs/decisions/0006-l2-finality-base.md)에 정리했습니다.
 
 ## API
 

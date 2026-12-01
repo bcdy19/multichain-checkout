@@ -154,6 +154,7 @@ const en = {
   'networks.rule.solana': 'finalized commitment',
   'networks.rule.depth': '{blocks} blocks deep',
   'networks.rule.tag': 'finalized block tag',
+  'networks.rule.safe': 'safe block tag (batch on L1)',
   'networks.waiting': 'Waiting for the first sync…',
   'networks.notConfigured': 'Not configured. See .env.example.',
 
@@ -341,6 +342,7 @@ const ko: Record<MessageKey, string> = {
   'networks.rule.solana': 'finalized commitment',
   'networks.rule.depth': '{blocks}블록 깊이',
   'networks.rule.tag': 'finalized 블록 태그',
+  'networks.rule.safe': 'safe 블록 태그 (L1 게시)',
   'networks.waiting': '첫 동기화를 기다리는 중…',
   'networks.notConfigured': '설정되지 않음. .env.example을 참고하세요.',
 
