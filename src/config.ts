@@ -2,7 +2,13 @@ import { getAddress, ZeroAddress } from 'ethers';
 import { z } from 'zod';
 import { isSolanaAddress } from './chains/solana/payment.js';
 
-export type Finality = { mode: 'tag' } | { mode: 'depth'; blocks: number };
+/**
+ * Where a payment becomes final. `tag` reads a block tag from the node: `finalized` on L1s, and on OP Stack L2s
+ * either `finalized` (batch in a finalized L1 block) or `safe` (batch posted to L1, not yet final). `depth` is a fixed
+ * number of blocks under the head, for chains whose tags mean little (local Anvil).
+ */
+export type FinalityTag = 'finalized' | 'safe';
+export type Finality = { mode: 'tag'; tag: FinalityTag } | { mode: 'depth'; blocks: number };
 
 export interface EvmNetworkConfig {
   id: string;
@@ -75,7 +81,7 @@ const evmDefinitions: EvmDefinition[] = [
     publicRpcUrl: 'https://polygon-amoy-bor-rpc.publicnode.com',
     explorerBase: 'https://amoy.polygonscan.com',
     nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
-    finality: { mode: 'tag' },
+    finality: { mode: 'tag', tag: 'finalized' },
     logBlockSpan: 1_000,
     rpcBatchSize: 100,
   },
@@ -87,7 +93,7 @@ const evmDefinitions: EvmDefinition[] = [
     publicRpcUrl: 'https://ethereum-sepolia-rpc.publicnode.com',
     explorerBase: 'https://sepolia.etherscan.io',
     nativeCurrency: { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
-    finality: { mode: 'tag' },
+    finality: { mode: 'tag', tag: 'finalized' },
     logBlockSpan: 1_000,
     rpcBatchSize: 100,
   },
@@ -99,9 +105,23 @@ const evmDefinitions: EvmDefinition[] = [
     publicRpcUrl: 'https://api.avax-test.network/ext/bc/C/rpc',
     explorerBase: 'https://testnet.snowtrace.io',
     nativeCurrency: { name: 'Avalanche', symbol: 'AVAX', decimals: 18 },
-    finality: { mode: 'tag' },
+    finality: { mode: 'tag', tag: 'finalized' },
     // The public Fuji endpoint limits eth_getLogs to 100 blocks and rejects JSON-RPC batches above ~50 calls.
     logBlockSpan: 100,
+    rpcBatchSize: 40,
+  },
+  {
+    // OP Stack L2 with 0.2 s blocks. Its `finalized` head waits for the batch to reach L1 and that L1 block to
+    // finalize (about 20-30 minutes on Base Sepolia); BASE_FINALITY=safe settles once the batch is on L1 (ADR 0006).
+    id: 'base',
+    label: 'Base Sepolia',
+    chainId: 84532,
+    token: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
+    publicRpcUrl: 'https://base-sepolia-rpc.publicnode.com',
+    explorerBase: 'https://sepolia.basescan.org',
+    nativeCurrency: { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
+    finality: { mode: 'tag', tag: 'finalized' },
+    logBlockSpan: 1_000,
     rpcBatchSize: 40,
   },
   {
@@ -144,9 +164,10 @@ function evmAddress(env: Env, key: string): string | null {
 function finality(env: Env, key: string, fallback: Finality): Finality {
   const value = text(env, key);
   if (!value) return fallback;
-  if (value === 'tag') return { mode: 'tag' };
+  if (value === 'tag' || value === 'finalized') return { mode: 'tag', tag: 'finalized' };
+  if (value === 'safe') return { mode: 'tag', tag: 'safe' };
   const blocks = z.coerce.number().int().min(0).max(10_000).safeParse(value);
-  if (!blocks.success) throw new Error(`${key} must be "tag" or a block depth.`);
+  if (!blocks.success) throw new Error(`${key} must be "finalized", "safe" or a block depth.`);
   return { mode: 'depth', blocks: blocks.data };
 }
 

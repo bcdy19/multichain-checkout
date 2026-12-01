@@ -25,7 +25,8 @@ export function NetworksPage() {
         {config.networks.map((network) => {
           const entry = byId.get(network.id);
           const finality = network.kind === 'solana' ? t('networks.rule.solana')
-            : network.finality?.mode === 'depth' ? t('networks.rule.depth', { blocks: network.finality.blocks }) : t('networks.rule.tag');
+            : network.finality?.mode === 'depth' ? t('networks.rule.depth', { blocks: network.finality.blocks })
+            : network.finality?.tag === 'safe' ? t('networks.rule.safe') : t('networks.rule.tag');
           const lag = entry?.headBlock != null && entry.finalizedBlock != null ? entry.headBlock - entry.finalizedBlock : null;
           return (
             <section key={network.id} className="panel network-card">

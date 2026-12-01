@@ -75,7 +75,7 @@ export function createEvmIndexer({ db, network, rpc, webhooksEnabled }: {
     }
   }
 
-  async function header(tag: number | 'latest' | 'finalized'): Promise<BlockHeader | null> {
+  async function header(tag: number | 'latest' | 'finalized' | 'safe'): Promise<BlockHeader | null> {
     const raw = await rpc.call('eth_getBlockByNumber', [typeof tag === 'number' ? toQuantity(tag) : tag, false]);
     return raw === null ? null : parseHeader(raw);
   }
@@ -97,8 +97,8 @@ export function createEvmIndexer({ db, network, rpc, webhooksEnabled }: {
 
   async function finalizedNumber(head: BlockHeader): Promise<number> {
     if (network.finality.mode === 'depth') return head.number - network.finality.blocks;
-    const finalized = await header('finalized');
-    if (!finalized) throw new Error(`${network.label}: the RPC does not support the "finalized" block tag.`);
+    const finalized = await header(network.finality.tag);
+    if (!finalized) throw new Error(`${network.label}: the RPC does not support the "${network.finality.tag}" block tag.`);
     return Math.min(finalized.number, head.number);
   }
 
