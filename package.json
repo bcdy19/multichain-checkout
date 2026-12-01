@@ -1,0 +1,47 @@
+{
+  "name": "multichain-checkout",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Stablecoin checkout for Solana and EVM testnets with reorg-aware payment indexing and signed merchant webhooks.",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
+    "dev:web": "npm run dev --workspace web",
+    "start": "tsx --env-file-if-exists=.env src/main.ts",
+    "build": "npm run build --workspace web",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspace web",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "test:contracts": "docker compose run --rm forge test -vv",
+    "local:setup": "tsx --env-file-if-exists=.env scripts/local-setup.ts",
+    "local:fund": "tsx --env-file-if-exists=.env scripts/local-fund.ts",
+    "local:mine": "tsx --env-file-if-exists=.env scripts/local-mine.ts",
+    "deploy:router": "tsx --env-file-if-exists=.env scripts/deploy-router.ts",
+    "demo:reorg": "tsx --env-file-if-exists=.env scripts/demo-reorg.ts",
+    "demo:receiver": "tsx --env-file-if-exists=.env scripts/webhook-receiver.ts"
+  },
+  "dependencies": {
+    "@fastify/static": "^8.3.0",
+    "@noble/curves": "^1.9.7",
+    "ethers": "^6.17.0",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "solc": "^0.8.28",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

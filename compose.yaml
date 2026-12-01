@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: checkout
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - checkout_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "checkout", "-d", "checkout"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # Local EVM chain for development, the reorg demo, and integration tests.
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    entrypoint: ["anvil", "--host", "0.0.0.0", "--chain-id", "31337"]
+    ports:
+      - "127.0.0.1:8545:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://127.0.0.1:8545"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # `npm run test:contracts` runs Foundry tests without installing Foundry on the host.
+  forge:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    profiles: ["tools"]
+    working_dir: /contracts
+    volumes:
+      - ./contracts:/contracts
+    entrypoint: ["sh", "-c", "[ -d lib/forge-std ] || forge install foundry-rs/forge-std@v1.9.7 --no-git; exec forge \"$$@\"", "forge"]
+
+volumes:
+  checkout_data:
